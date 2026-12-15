@@ -31,16 +31,6 @@ const Hero = () =>
     )
   );
 
-const SentimentDates = ({ metrics }) => {
-  const latestDate = metrics?.cnnFearGreedDate || "--";
-  return h(
-    "div",
-    { className: "sentiment-date" },
-    h("span", { className: "sentiment-date__label" }, "CNN 数据日期"),
-    h("span", { className: "sentiment-date__value" }, latestDate)
-  );
-};
-
 const ExternalIndicatorPage = ({ eyebrow, title, hint, sourceUrl, graphUrl, iframeTitle }) =>
   h(
     "section",
@@ -197,7 +187,6 @@ function App() {
       React.Fragment,
       null,
       h(Hero),
-      h(SentimentDates, { metrics }),
       loadError
         ? h("p", { className: "eyebrow", role: "alert" }, `数据加载失败：${loadError}`)
         : null,

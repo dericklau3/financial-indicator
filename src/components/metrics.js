@@ -1,14 +1,8 @@
 import React from "react";
 import { loadCryptoFearGreed } from "../data/crypto-fear-greed.js";
+import { loadVixSnapshot, selectVixSnapshot } from "../data/vix.js";
 const h = React.createElement;
 const formatPercent = (value) => (typeof value === "number" ? value.toFixed(0) : "--");
-
-const vixWidget = {
-  symbol: "CBOE:VIX",
-  label: "VIX",
-  title: "CBOE Volatility Index",
-  pageUrl: "https://www.tradingview.com/symbols/CBOE-VIX/",
-};
 
 const breadthWidgets = [
   {
@@ -130,6 +124,37 @@ function MetricCard({ title, value, sourceUrl, detail }) {
   );
 }
 
+function VixCard({ metrics }) {
+  const [snapshot, setSnapshot] = React.useState(null);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    loadVixSnapshot(fetch, { signal: controller.signal })
+      .then((next) => { if (active) setSnapshot(next); })
+      .catch(() => { if (active) setFailed(true); })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, []);
+
+  const selected = selectVixSnapshot(snapshot, metrics);
+  return h(MetricCard, {
+    title: "VIX (CBOE)",
+    value: selected ? selected.value.toFixed(2) : "--",
+    sourceUrl: selected?.source === "FRED"
+      ? "https://fred.stlouisfed.org/series/VIXCLS"
+      : "https://finance.yahoo.com/quote/%5EVIX/",
+    detail: selected
+      ? `${selected.date || "日期未知"} · ${selected.source === "FRED" ? "FRED 日收盘" : "备用缓存"}`
+      : failed ? "数据加载失败，请打开来源查看" : "加载中…",
+  });
+}
+
 function CryptoFearGreedCard() {
   const [snapshot, setSnapshot] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
@@ -182,7 +207,7 @@ export function Metrics({ metrics }) {
     h(
       "section",
       { className: "metrics" },
-      h(TradingViewCard, { widget: vixWidget }),
+      h(VixCard, { metrics }),
       h(MetricCard, {
         title: "CNN恐慌/贪婪指数",
         value: formatPercent(metrics?.cnnFearGreed),

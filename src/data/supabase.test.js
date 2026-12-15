@@ -164,6 +164,7 @@ describe("supabase dashboard data helpers", () => {
               {
                 key: "singleton",
                 date: "2026-04-01",
+                vix: 24.83,
                 cnn_fear_greed: 16,
               },
             ];
@@ -183,6 +184,8 @@ describe("supabase dashboard data helpers", () => {
     });
 
     expect(result.metrics).toEqual({
+      vix: 24.83,
+      vixDate: "2026-04-01",
       cnnFearGreed: 16,
       cnnFearGreedDate: "2026-04-01",
     });
@@ -192,9 +195,8 @@ describe("supabase dashboard data helpers", () => {
     ]);
     expect(calls).toHaveLength(2);
     expect(calls[0]).toContain("cron_data");
-    expect(calls[0]).toContain("select=key,date,cnn_fear_greed");
+    expect(calls[0]).toContain("select=key,date,vix,cnn_fear_greed");
     expect(calls[0]).not.toContain("crypto_fear_greed");
-    expect(calls[0]).not.toContain("vix");
     expect(calls[1]).toContain("sp500_monthly_returns");
   });
 
