@@ -542,31 +542,53 @@ button.ghost {
   color: var(--muted);
 }
 
-.metric-card--embed {
+.metrics .metric-card {
   min-width: 0;
+  min-height: 96px;
+  padding: 14px 16px;
 }
 
-.metric-card__embed-frame {
+.metric-card__number-window {
+  position: relative;
+  overflow: hidden;
+  height: 34px;
+  margin-top: 6px;
+  border-radius: 5px;
+}
+
+/* Keep the original iframe viewport fixed so its internal responsive layout
+   does not shift when the outer dashboard cards resize. Show the numeric
+   area only; source links remain visible directly above each embed. */
+.metric-card__number-frame {
+  position: absolute;
   display: block;
-  width: 100%;
-  max-width: 340px;
-  height: 380px;
-  margin: 10px auto 0;
+  max-width: none;
   border: 0;
-  border-radius: 12px;
+  transform-origin: top left;
 }
 
-.metric-card__embed-link {
-  display: block;
-  margin: 10px auto 0;
-  max-width: 340px;
+.metric-card__number-window--vix {
+  width: 92px;
 }
 
-.metric-card__embed-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 8px;
+.metric-card__number-window--vix .metric-card__number-frame {
+  width: 340px;
+  height: 380px;
+  left: -85px;
+  top: -298px;
+  transform: scale(1.2);
+}
+
+.metric-card__number-window--crypto {
+  width: 70px;
+}
+
+.metric-card__number-window--crypto .metric-card__number-frame {
+  width: 340px;
+  height: 270px;
+  left: -84px;
+  top: -85px;
+  transform: scale(.7);
 }
 
 .tradingview-breadth {

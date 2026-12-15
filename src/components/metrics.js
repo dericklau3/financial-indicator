@@ -122,7 +122,7 @@ function MetricCard({ title, value, sourceUrl, detail }) {
   );
 }
 
-function EmbeddedMetricCard({ title, sourceUrl, children }) {
+function EmbeddedMetricCard({ title, sourceUrl, provider, providerUrl, variant, widgetUrl, widgetTitle, width, height }) {
   return h(
     "article",
     { className: "metric-card metric-card--embed" },
@@ -132,9 +132,24 @@ function EmbeddedMetricCard({ title, sourceUrl, children }) {
         target: "_blank",
         rel: "noopener noreferrer",
         className: "metric-card__source-link",
-      }, title)
+      }, title),
+      provider ? h(React.Fragment, null, " · ", h("a", {
+        href: providerUrl,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        className: "metric-card__source-link",
+      }, provider)) : null
     ),
-    children
+    h("div", { className: "metric-card__number-window metric-card__number-window--" + variant },
+      h("iframe", {
+        src: widgetUrl,
+        title: widgetTitle,
+        width,
+        height,
+        className: "metric-card__number-frame",
+        scrolling: "no",
+      })
+    )
   );
 }
 
@@ -142,37 +157,26 @@ function VixCard() {
   return h(EmbeddedMetricCard, {
     title: "VIX (CBOE) · BrixNation",
     sourceUrl: "https://www.brixnation.com/free-vix-widget.html",
-  },
-    h("iframe", {
-      src: "https://www.brixnation.com/vix-gauge-widget.html",
-      title: "VIX market sentiment gauge — daily close",
-      width: 340,
-      height: 380,
-      className: "metric-card__embed-frame",
-      scrolling: "no",
-    })
-  );
+    variant: "vix",
+    widgetUrl: "https://www.brixnation.com/vix-gauge-widget.html",
+    widgetTitle: "VIX daily close — BrixNation",
+    width: 340,
+    height: 380,
+  });
 }
 
 function CryptoFearGreedCard() {
-  const sourceUrl = "https://alternative.me/crypto/fear-and-greed-index/";
   return h(EmbeddedMetricCard, {
     title: "Crypto恐慌/贪婪指数 · Alternative.me",
-    sourceUrl,
-  },
-    h("a", {
-      href: sourceUrl,
-      target: "_blank",
-      rel: "noopener noreferrer",
-      className: "metric-card__embed-link",
-    },
-      h("img", {
-        src: "https://alternative.me/crypto/fear-and-greed-index.png",
-        alt: "Latest Crypto Fear & Greed Index — Alternative.me",
-        className: "metric-card__embed-image",
-      })
-    )
-  );
+    sourceUrl: "https://alternative.me/crypto/fear-and-greed-index/",
+    provider: "Coin Mood Index",
+    providerUrl: "https://www.coinmoodindex.com/widget/",
+    variant: "crypto",
+    widgetUrl: "https://www.coinmoodindex.com/embed/?theme=dark",
+    widgetTitle: "Crypto Fear & Greed Index — Coin Mood Index, data by Alternative.me",
+    width: 340,
+    height: 270,
+  });
 }
 
 export function Metrics({ metrics }) {

@@ -19,7 +19,11 @@ describe("Metrics", () => {
     expect(html).not.toContain('data-symbol="CBOE:VIX"');
     expect(html).toContain("Alternative.me");
     expect(html).toContain('src="https://www.brixnation.com/vix-gauge-widget.html"');
-    expect(html).toContain('src="https://alternative.me/crypto/fear-and-greed-index.png"');
+    expect(html).toContain('src="https://www.coinmoodindex.com/embed/?theme=dark"');
+    expect(html).toContain("metric-card__number-window--vix");
+    expect(html).toContain("metric-card__number-window--crypto");
+    expect(html).toContain("Coin Mood Index");
+    expect(html).not.toContain("fear-and-greed-index.png");
     expect(html).not.toContain("proxy.cors.dev");
     expect(html).not.toContain("api.alternative.me");
     expect(html).not.toContain("18.43");
