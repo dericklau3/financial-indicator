@@ -542,6 +542,33 @@ button.ghost {
   color: var(--muted);
 }
 
+.metric-card--embed {
+  min-width: 0;
+}
+
+.metric-card__embed-frame {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 380px;
+  margin: 10px auto 0;
+  border: 0;
+  border-radius: 12px;
+}
+
+.metric-card__embed-link {
+  display: block;
+  margin: 10px auto 0;
+  max-width: 340px;
+}
+
+.metric-card__embed-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
 .tradingview-breadth {
   margin-top: 12px;
   display: grid;

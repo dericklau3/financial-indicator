@@ -1,6 +1,4 @@
 import React from "react";
-import { loadCryptoFearGreed } from "../data/crypto-fear-greed.js";
-import { loadVixSnapshot } from "../data/vix.js";
 const h = React.createElement;
 const formatPercent = (value) => (typeof value === "number" ? value.toFixed(0) : "--");
 
@@ -124,114 +122,57 @@ function MetricCard({ title, value, sourceUrl, detail }) {
   );
 }
 
+function EmbeddedMetricCard({ title, sourceUrl, children }) {
+  return h(
+    "article",
+    { className: "metric-card metric-card--embed" },
+    h("p", { className: "metric-card__title" },
+      h("a", {
+        href: sourceUrl,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        className: "metric-card__source-link",
+      }, title)
+    ),
+    children
+  );
+}
+
 function VixCard() {
-  const [snapshot, setSnapshot] = React.useState(null);
-  const [failed, setFailed] = React.useState(false);
-
-  React.useEffect(() => {
-    let active = true;
-    let controller;
-    let timeout;
-    let inFlight = false;
-    async function refresh() {
-      if (inFlight) return;
-      inFlight = true;
-      controller = new AbortController();
-      timeout = setTimeout(() => controller.abort(), 12000);
-      try {
-        const next = await loadVixSnapshot(fetch, { signal: controller.signal });
-        if (active) {
-          setSnapshot(next);
-          setFailed(false);
-        }
-      } catch (_err) {
-        if (active) setFailed(true);
-      } finally {
-        clearTimeout(timeout);
-        inFlight = false;
-      }
-    }
-    refresh();
-    const interval = setInterval(refresh, 5 * 60 * 1000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-      clearTimeout(timeout);
-      controller?.abort();
-    };
-  }, []);
-
-  if (failed && !snapshot) {
-    return h("article", { className: "metric-card" },
-      h("p", { className: "metric-card__title" },
-        h("a", {
-          href: "https://www.brixnation.com/free-vix-widget.html",
-          target: "_blank", rel: "noopener noreferrer",
-          className: "metric-card__source-link",
-        }, "VIX (CBOE) · BrixNation")),
-      h("iframe", {
-        src: "https://www.brixnation.com/vix-gauge-widget.html",
-        title: "BrixNation VIX daily close gauge",
-        width: "100%", height: 340,
-        style: { border: 0, display: "block" },
-      }),
-      h("p", { className: "metric-card__delta" }, "Yahoo 行情暂不可用 · 备用组件为日收盘数据")
-    );
-  }
-
-  return h(MetricCard, {
-    title: "VIX (CBOE)",
-    value: snapshot ? snapshot.value.toFixed(2) : "--",
-    sourceUrl: "https://finance.yahoo.com/quote/%5EVIX/",
-    detail: snapshot
-      ? `${snapshot.timestamp.slice(0, 16).replace("T", " ")} UTC · Yahoo${failed ? " · 刷新失败" : ""}`
-      : "加载中…",
-  });
+  return h(EmbeddedMetricCard, {
+    title: "VIX (CBOE) · BrixNation",
+    sourceUrl: "https://www.brixnation.com/free-vix-widget.html",
+  },
+    h("iframe", {
+      src: "https://www.brixnation.com/vix-gauge-widget.html",
+      title: "VIX market sentiment gauge — daily close",
+      width: 340,
+      height: 380,
+      className: "metric-card__embed-frame",
+      scrolling: "no",
+    })
+  );
 }
 
 function CryptoFearGreedCard() {
-  const [snapshot, setSnapshot] = React.useState(null);
-  const [failed, setFailed] = React.useState(false);
-
-  React.useEffect(() => {
-    let active = true;
-    let controller;
-    let timeout;
-    async function refresh() {
-      controller = new AbortController();
-      timeout = setTimeout(() => controller.abort(), 10000);
-      try {
-        const next = await loadCryptoFearGreed(fetch, { signal: controller.signal });
-        if (active) {
-          setSnapshot(next);
-          setFailed(false);
-        }
-      } catch (_err) {
-        if (active) setFailed(true);
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-    refresh();
-    const interval = setInterval(refresh, 15 * 60 * 1000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-      clearTimeout(timeout);
-      controller?.abort();
-    };
-  }, []);
-
-  const detail = snapshot
-    ? `${snapshot.date} (UTC)${failed ? " · 刷新失败" : ""}`
-    : failed ? "数据加载失败，请打开来源查看" : "加载中…";
-
-  return h(MetricCard, {
+  const sourceUrl = "https://alternative.me/crypto/fear-and-greed-index/";
+  return h(EmbeddedMetricCard, {
     title: "Crypto恐慌/贪婪指数 · Alternative.me",
-    value: formatPercent(snapshot?.value),
-    sourceUrl: "https://alternative.me/crypto/fear-and-greed-index/",
-    detail,
-  });
+    sourceUrl,
+  },
+    h("a", {
+      href: sourceUrl,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      className: "metric-card__embed-link",
+    },
+      h("img", {
+        src: "https://alternative.me/crypto/fear-and-greed-index.png",
+        alt: "Latest Crypto Fear & Greed Index — Alternative.me",
+        className: "metric-card__embed-image",
+      })
+    )
+  );
 }
 
 export function Metrics({ metrics }) {
