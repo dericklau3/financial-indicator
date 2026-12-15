@@ -32,15 +32,11 @@ const Hero = () =>
   );
 
 const SentimentDates = ({ metrics }) => {
-  const latestDate =
-    [metrics?.vixDate, metrics?.cnnFearGreedDate, metrics?.cryptoFearGreedDate]
-      .filter((d) => typeof d === "string" && d.length)
-      .sort()
-      .pop() || "--";
+  const latestDate = metrics?.cnnFearGreedDate || "--";
   return h(
     "div",
     { className: "sentiment-date" },
-    h("span", { className: "sentiment-date__label" }, "数据日期"),
+    h("span", { className: "sentiment-date__label" }, "CNN 数据日期"),
     h("span", { className: "sentiment-date__value" }, latestDate)
   );
 };

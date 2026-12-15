@@ -1,7 +1,14 @@
 import React from "react";
+import { loadCryptoFearGreed } from "../data/crypto-fear-greed.js";
 const h = React.createElement;
 const formatPercent = (value) => (typeof value === "number" ? value.toFixed(0) : "--");
-const formatNumber = (value) => (typeof value === "number" ? value.toFixed(2) : "--");
+
+const vixWidget = {
+  symbol: "CBOE:VIX",
+  label: "VIX",
+  title: "CBOE Volatility Index",
+  pageUrl: "https://www.tradingview.com/symbols/CBOE-VIX/",
+};
 
 const breadthWidgets = [
   {
@@ -47,6 +54,15 @@ function TradingViewQuote({ widget }) {
       colorTheme: "dark",
       locale: "en",
     });
+    script.onerror = () => {
+      const link = document.createElement("a");
+      link.className = "tradingview-card__fallback";
+      link.href = widget.pageUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "行情加载失败，打开 TradingView";
+      widgetHost.replaceChildren(link);
+    };
     container.appendChild(script);
 
     return () => {
@@ -74,77 +90,111 @@ function TradingViewQuote({ widget }) {
   );
 }
 
-export function Metrics({ metrics }) {
-  const cards = [
-    {
-      title: "VIX (CBOE)",
-      value: formatNumber(metrics.vix),
-      sourceUrl: "https://finance.yahoo.com/quote/%5EVIX/",
-    },
-    {
-      title: "CNN恐慌/贪婪指数",
-      value: formatPercent(metrics.cnnFearGreed),
-      sourceUrl: "https://www.cnn.com/markets/fear-and-greed",
-    },
-    {
-      title: "Crypto恐慌/贪婪指数",
-      value: formatPercent(metrics.cryptoFearGreed),
-      sourceUrl: "https://alternative.me/crypto/fear-and-greed-index/",
-    },
-  ];
+function TradingViewCard({ widget }) {
+  return h(
+    "article",
+    { className: "tradingview-card" },
+    h(
+      "a",
+      {
+        className: "tradingview-card__header",
+        href: widget.pageUrl,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        title: "打开 TradingView 页面",
+      },
+      h("span", { className: "tradingview-card__symbol" }, widget.label),
+      h("span", { className: "tradingview-card__title" }, widget.title)
+    ),
+    h(TradingViewQuote, { widget })
+  );
+}
 
+function MetricCard({ title, value, sourceUrl, detail }) {
+  return h(
+    "article",
+    { className: "metric-card" },
+    h(
+      "p",
+      { className: "metric-card__title" },
+      h("a", {
+        href: sourceUrl,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        className: "metric-card__source-link",
+        title: "打开数据来源",
+      }, title)
+    ),
+    h("p", { className: "metric-card__value" }, value),
+    detail ? h("p", { className: "metric-card__delta" }, detail) : null
+  );
+}
+
+function CryptoFearGreedCard() {
+  const [snapshot, setSnapshot] = React.useState(null);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    let controller;
+    let timeout;
+    async function refresh() {
+      controller = new AbortController();
+      timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const next = await loadCryptoFearGreed(fetch, { signal: controller.signal });
+        if (active) {
+          setSnapshot(next);
+          setFailed(false);
+        }
+      } catch (_err) {
+        if (active) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    refresh();
+    const interval = setInterval(refresh, 15 * 60 * 1000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      clearTimeout(timeout);
+      controller?.abort();
+    };
+  }, []);
+
+  const detail = snapshot
+    ? `${snapshot.date} (UTC)${failed ? " · 刷新失败" : ""}`
+    : failed ? "数据加载失败，请打开来源查看" : "加载中…";
+
+  return h(MetricCard, {
+    title: "Crypto恐慌/贪婪指数 · Alternative.me",
+    value: formatPercent(snapshot?.value),
+    sourceUrl: "https://alternative.me/crypto/fear-and-greed-index/",
+    detail,
+  });
+}
+
+export function Metrics({ metrics }) {
   return h(
     React.Fragment,
     null,
     h(
       "section",
       { className: "metrics" },
-      cards.map((card) =>
-        h(
-          "article",
-          { className: "metric-card", key: card.title },
-          h(
-            "p",
-            { className: "metric-card__title" },
-            card.sourceUrl
-              ? h(
-                  "a",
-                  {
-                    href: card.sourceUrl,
-                    target: "_blank",
-                    rel: "noopener noreferrer",
-                    className: "metric-card__source-link",
-                    title: "打开数据来源",
-                  },
-                  card.title
-                )
-              : card.title
-          ),
-          h("p", { className: "metric-card__value" }, card.value)
-        )
-      )
+      h(TradingViewCard, { widget: vixWidget }),
+      h(MetricCard, {
+        title: "CNN恐慌/贪婪指数",
+        value: formatPercent(metrics?.cnnFearGreed),
+        sourceUrl: "https://www.cnn.com/markets/fear-and-greed",
+      }),
+      h(CryptoFearGreedCard)
     ),
     h(
       "section",
       { className: "tradingview-breadth", "aria-label": "TradingView breadth indicators" },
       breadthWidgets.map((widget) =>
-        h(
-          "article",
-          { className: "tradingview-card", key: widget.symbol },
-          h(
-            "a",
-            {
-              className: "tradingview-card__header",
-              href: widget.pageUrl,
-              target: "_blank",
-              rel: "noopener noreferrer",
-              title: "打开 TradingView 页面",
-            },
-            h("span", { className: "tradingview-card__symbol" }, widget.label),
-            h("span", { className: "tradingview-card__title" }, widget.title)
-          ),
-          h(TradingViewQuote, { widget })
-        )
+        h(TradingViewCard, { key: widget.symbol, widget })
       )
     )
   );

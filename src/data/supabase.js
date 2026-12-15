@@ -85,9 +85,9 @@ export function mapCronRowToMetrics(row) {
   if (cnnFearGreed !== null) next.cnnFearGreed = cnnFearGreed;
   if (cryptoFearGreed !== null) next.cryptoFearGreed = cryptoFearGreed;
   if (date) {
-    next.vixDate = date;
-    next.cnnFearGreedDate = date;
-    next.cryptoFearGreedDate = date;
+    if (vix !== null) next.vixDate = date;
+    if (cnnFearGreed !== null) next.cnnFearGreedDate = date;
+    if (cryptoFearGreed !== null) next.cryptoFearGreedDate = date;
   }
 
   return next;
@@ -201,7 +201,7 @@ export function mapSectorPerformanceRows(rows) {
 export async function loadDashboardDataFromSupabase(fetchImpl = fetch, options = {}) {
   const { supabaseUrl, supabaseAnonKey } = getSupabaseConfig(options);
   const cronUrl =
-    `${supabaseUrl}/rest/v1/cron_data?select=key,date,vix,cnn_fear_greed,crypto_fear_greed` +
+    `${supabaseUrl}/rest/v1/cron_data?select=key,date,cnn_fear_greed` +
     `&key=eq.singleton&limit=1`;
   const returnsUrl =
     `${supabaseUrl}/rest/v1/sp500_monthly_returns?select=month,return_pct&order=month.asc`;

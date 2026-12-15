@@ -15,6 +15,12 @@ describe("Metrics", () => {
       })
     );
 
+    expect(html).toContain('data-symbol="CBOE:VIX"');
+    expect(html).toContain("Alternative.me");
+    expect(html).toContain("加载中");
+    expect(html).not.toContain("18.43");
+    expect(html).not.toContain('>31<');
+    expect(html).toContain('>63<');
     expect(html).toContain("Nasdaq Comp Stocks Above 20-Day Average");
     expect(html).toContain("S&amp;P 500 Stocks Above 20-Day Average");
     expect(html).toContain("S&amp;P 500 Stocks Above 50-Day Average");
