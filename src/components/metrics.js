@@ -1,6 +1,6 @@
 import React from "react";
 import { loadCryptoFearGreed } from "../data/crypto-fear-greed.js";
-import { loadVixSnapshot, selectVixSnapshot } from "../data/vix.js";
+import { loadVixSnapshot } from "../data/vix.js";
 const h = React.createElement;
 const formatPercent = (value) => (typeof value === "number" ? value.toFixed(0) : "--");
 
@@ -124,34 +124,68 @@ function MetricCard({ title, value, sourceUrl, detail }) {
   );
 }
 
-function VixCard({ metrics }) {
+function VixCard() {
   const [snapshot, setSnapshot] = React.useState(null);
   const [failed, setFailed] = React.useState(false);
+
   React.useEffect(() => {
-    const controller = new AbortController();
     let active = true;
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    loadVixSnapshot(fetch, { signal: controller.signal })
-      .then((next) => { if (active) setSnapshot(next); })
-      .catch(() => { if (active) setFailed(true); })
-      .finally(() => clearTimeout(timeout));
+    let controller;
+    let timeout;
+    let inFlight = false;
+    async function refresh() {
+      if (inFlight) return;
+      inFlight = true;
+      controller = new AbortController();
+      timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        const next = await loadVixSnapshot(fetch, { signal: controller.signal });
+        if (active) {
+          setSnapshot(next);
+          setFailed(false);
+        }
+      } catch (_err) {
+        if (active) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+        inFlight = false;
+      }
+    }
+    refresh();
+    const interval = setInterval(refresh, 5 * 60 * 1000);
     return () => {
       active = false;
+      clearInterval(interval);
       clearTimeout(timeout);
-      controller.abort();
+      controller?.abort();
     };
   }, []);
 
-  const selected = selectVixSnapshot(snapshot, metrics);
+  if (failed && !snapshot) {
+    return h("article", { className: "metric-card" },
+      h("p", { className: "metric-card__title" },
+        h("a", {
+          href: "https://www.brixnation.com/free-vix-widget.html",
+          target: "_blank", rel: "noopener noreferrer",
+          className: "metric-card__source-link",
+        }, "VIX (CBOE) · BrixNation")),
+      h("iframe", {
+        src: "https://www.brixnation.com/vix-gauge-widget.html",
+        title: "BrixNation VIX daily close gauge",
+        width: "100%", height: 340,
+        style: { border: 0, display: "block" },
+      }),
+      h("p", { className: "metric-card__delta" }, "Yahoo 行情暂不可用 · 备用组件为日收盘数据")
+    );
+  }
+
   return h(MetricCard, {
     title: "VIX (CBOE)",
-    value: selected ? selected.value.toFixed(2) : "--",
-    sourceUrl: selected?.source === "FRED"
-      ? "https://fred.stlouisfed.org/series/VIXCLS"
-      : "https://finance.yahoo.com/quote/%5EVIX/",
-    detail: selected
-      ? `${selected.date || "日期未知"} · ${selected.source === "FRED" ? "FRED 日收盘" : "备用缓存"}`
-      : failed ? "数据加载失败，请打开来源查看" : "加载中…",
+    value: snapshot ? snapshot.value.toFixed(2) : "--",
+    sourceUrl: "https://finance.yahoo.com/quote/%5EVIX/",
+    detail: snapshot
+      ? `${snapshot.timestamp.slice(0, 16).replace("T", " ")} UTC · Yahoo${failed ? " · 刷新失败" : ""}`
+      : "加载中…",
   });
 }
 
@@ -207,7 +241,7 @@ export function Metrics({ metrics }) {
     h(
       "section",
       { className: "metrics" },
-      h(VixCard, { metrics }),
+      h(VixCard),
       h(MetricCard, {
         title: "CNN恐慌/贪婪指数",
         value: formatPercent(metrics?.cnnFearGreed),
