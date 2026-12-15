@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createEmptyMetrics, updateMetrics } from "./data/market-metrics.js";
 import {
   loadDashboardDataFromSupabase,
   loadInvestorLinksFromSupabase,
@@ -75,7 +74,6 @@ const ExternalIndicatorPage = ({ eyebrow, title, hint, sourceUrl, graphUrl, ifra
 
 function App() {
   const [returns, setReturns] = useState([]);
-  const [metrics, setMetrics] = useState(() => createEmptyMetrics());
   const [investorLinks, setInvestorLinks] = useState([]);
   const [sectorPerformance, setSectorPerformance] = useState(null);
   const [selectedSector, setSelectedSector] = useState(null);
@@ -90,9 +88,8 @@ function App() {
 
     async function loadDashboardData() {
       try {
-        const { metrics: nextMetrics, returns: nextReturns } = await loadDashboardDataFromSupabase();
+        const { returns: nextReturns } = await loadDashboardDataFromSupabase();
         if (cancelled) return;
-        setMetrics(updateMetrics(createEmptyMetrics(), nextMetrics));
         setReturns(nextReturns);
         setLoadError(null);
       } catch (err) {
@@ -190,7 +187,7 @@ function App() {
       loadError
         ? h("p", { className: "eyebrow", role: "alert" }, `数据加载失败：${loadError}`)
         : null,
-      h(Metrics, { metrics }),
+      h(Metrics),
       h(Heatmap, { data: returns })
     );
 

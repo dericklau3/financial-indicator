@@ -1,6 +1,5 @@
 import React from "react";
 const h = React.createElement;
-const formatPercent = (value) => (typeof value === "number" ? value.toFixed(0) : "--");
 
 const breadthWidgets = [
   {
@@ -102,26 +101,6 @@ function TradingViewCard({ widget }) {
   );
 }
 
-function MetricCard({ title, value, sourceUrl, detail }) {
-  return h(
-    "article",
-    { className: "metric-card" },
-    h(
-      "p",
-      { className: "metric-card__title" },
-      h("a", {
-        href: sourceUrl,
-        target: "_blank",
-        rel: "noopener noreferrer",
-        className: "metric-card__source-link",
-        title: "打开数据来源",
-      }, title)
-    ),
-    h("p", { className: "metric-card__value" }, value),
-    detail ? h("p", { className: "metric-card__delta" }, detail) : null
-  );
-}
-
 function EmbeddedMetricCard({ title, sourceUrl, provider, providerUrl, variant, widgetUrl, widgetTitle, width, height }) {
   return h(
     "article",
@@ -165,6 +144,20 @@ function VixCard() {
   });
 }
 
+function CnnFearGreedCard() {
+  return h(EmbeddedMetricCard, {
+    title: "CNN恐慌/贪婪指数",
+    sourceUrl: "https://www.cnn.com/markets/fear-and-greed",
+    provider: "FearAlert",
+    providerUrl: "https://fearalert.app/fear-and-greed-index",
+    variant: "cnn",
+    widgetUrl: "https://fearalert.app/embed/fear-greed?theme=dark",
+    widgetTitle: "US stock market Fear & Greed Index — FearAlert",
+    width: 320,
+    height: 210,
+  });
+}
+
 function CryptoFearGreedCard() {
   return h(EmbeddedMetricCard, {
     title: "Crypto恐慌/贪婪指数 · Alternative.me",
@@ -179,7 +172,7 @@ function CryptoFearGreedCard() {
   });
 }
 
-export function Metrics({ metrics }) {
+export function Metrics() {
   return h(
     React.Fragment,
     null,
@@ -187,11 +180,7 @@ export function Metrics({ metrics }) {
       "section",
       { className: "metrics" },
       h(VixCard),
-      h(MetricCard, {
-        title: "CNN恐慌/贪婪指数",
-        value: formatPercent(metrics?.cnnFearGreed),
-        sourceUrl: "https://www.cnn.com/markets/fear-and-greed",
-      }),
+      h(CnnFearGreedCard),
       h(CryptoFearGreedCard)
     ),
     h(

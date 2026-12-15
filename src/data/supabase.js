@@ -200,19 +200,12 @@ export function mapSectorPerformanceRows(rows) {
 
 export async function loadDashboardDataFromSupabase(fetchImpl = fetch, options = {}) {
   const { supabaseUrl, supabaseAnonKey } = getSupabaseConfig(options);
-  const cronUrl =
-    `${supabaseUrl}/rest/v1/cron_data?select=key,date,cnn_fear_greed` +
-    `&key=eq.singleton&limit=1`;
   const returnsUrl =
     `${supabaseUrl}/rest/v1/sp500_monthly_returns?select=month,return_pct&order=month.asc`;
 
-  const [cronRows, returnRows] = await Promise.all([
-    fetchJson(fetchImpl, cronUrl, supabaseAnonKey),
-    fetchJson(fetchImpl, returnsUrl, supabaseAnonKey),
-  ]);
+  const returnRows = await fetchJson(fetchImpl, returnsUrl, supabaseAnonKey);
 
   return {
-    metrics: mapCronRowToMetrics(Array.isArray(cronRows) ? cronRows[0] : null),
     returns: mapMonthlyReturnRows(returnRows),
   };
 }

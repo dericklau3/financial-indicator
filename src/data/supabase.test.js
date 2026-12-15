@@ -152,23 +152,13 @@ describe("supabase dashboard data helpers", () => {
     ]);
   });
 
-  test("loads cron_data singleton and ordered monthly returns from supabase", async () => {
+  test("loads only ordered monthly returns for the dashboard from supabase", async () => {
     const calls = [];
     const fetchImpl = async (url) => {
       calls.push(String(url));
       return {
         ok: true,
         async json() {
-          if (String(url).includes("cron_data")) {
-            return [
-              {
-                key: "singleton",
-                date: "2026-04-01",
-                cnn_fear_greed: 16,
-              },
-            ];
-          }
-
           return [
             { month: "2011-05-01", return_pct: -0.969 },
             { month: "2011-04-01", return_pct: 2.4634 },
@@ -182,20 +172,14 @@ describe("supabase dashboard data helpers", () => {
       supabaseAnonKey: "anon-key",
     });
 
-    expect(result.metrics).toEqual({
-      cnnFearGreed: 16,
-      cnnFearGreedDate: "2026-04-01",
-    });
+    expect(result.metrics).toBeUndefined();
     expect(result.returns).toEqual([
       { month: "2011-04", returnPct: 2.4634 },
       { month: "2011-05", returnPct: -0.969 },
     ]);
-    expect(calls).toHaveLength(2);
-    expect(calls[0]).toContain("cron_data");
-    expect(calls[0]).toContain("select=key,date,cnn_fear_greed");
-    expect(calls[0]).not.toContain("vix");
-    expect(calls[0]).not.toContain("crypto_fear_greed");
-    expect(calls[1]).toContain("sp500_monthly_returns");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("sp500_monthly_returns");
+    expect(calls[0]).not.toContain("cron_data");
   });
 
   test("loads active investor links from supabase", async () => {
